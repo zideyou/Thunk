@@ -222,7 +222,7 @@
   /* ---------- a question panel: one team or player ---------- */
   class Panel {
     constructor(opts) {
-      Object.assign(this, { score: 0, right: 0, asked: 0, streak: 0, slips: 0, age: 0, start: 1, floor: 1 }, opts);
+      Object.assign(this, { score: 0, right: 0, asked: 0, streak: 0, slips: 0, age: 0, start: 1, floor: 1, ceiling: 7 }, opts);
       this.level = this.top = this.start;
       this.el = el('section', 'panel'); this.el.style.setProperty('--team', this.color);
       this.el.innerHTML = '<div class="phead"><b class="who"></b><span class="rankname"></span><span class="pips"></span><b class="pts">0</b></div><div class="worth" aria-hidden="true"><span><i></i></span><b></b></div><p class="ask" aria-live="polite"></p><div class="play"><div class="stage"></div><div class="opts"></div></div><p class="hold" role="status"></p>';
@@ -412,7 +412,7 @@
         this.right++; this.streak++; this.slips = 0; this.score += pts; this.dom.pts.textContent = this.score;
         this.q.answer.forEach(i => kids[i].classList.add('good'));
         const pop = el('span', 'pop', '+' + pts); this.el.append(pop); wait(800, () => pop.remove());
-        if (this.streak % 3 === 0 && this.level < 7) { this.shift(1); sound('up'); } else sound('right');
+        if (this.streak % 3 === 0 && this.level < this.ceiling) { this.shift(1); sound('up'); } else sound('right');
         this.job = wait(look || 480, () => this.advance());
       } else {
         this.streak = 0; if (b) b.classList.add('bad'); sound('wrong');
@@ -665,6 +665,7 @@
       rule.textContent = race ? 'The first team to the goal wins the round. The team with the most rounds wins the game.'
         : (c.style === 'turns' ? 'Every team gets the same time' : 'Every round lasts the same time') + ', and points add up over the whole game.';
       rule.textContent += ' Faster answers earn more points.';
+      climb.textContent = c.even ? 'Three right in a row makes a team’s questions harder, and winning a round by a lot starts them higher in the next one.' : 'Every team stays at the difficulty you chose for the whole game.';
     };
     box.append(englishField(raceSetup), chooser('Teams', [[2, '2'], [3, '3'], [4, '4']], c.teams, set('teams')), teams, styles, note);
     /* the points goal: a ready-made number, or any other */
@@ -672,7 +673,7 @@
     const picks = chooser('Points to win a round', GOALS.map(v => [v, String(v)]), c.goal, v => { c.goal = v; own.value = v; save(); });
     own.addEventListener('input', () => { const v = Math.round(+own.value); if (v >= 50 && v <= 99999) { c.goal = v; save(); picks.querySelectorAll('.seg').forEach((b, i) => b.setAttribute('aria-pressed', GOALS[i] === v)); } });
     own.addEventListener('change', () => { own.value = c.goal; });
-    const clock = chooser('Seconds each', [[30, '30'], [45, '45'], [60, '60'], [90, '90']], c.seconds, set('seconds')), rule = el('p', 'note');
+    const clock = chooser('Seconds each', [[30, '30'], [45, '45'], [60, '60'], [90, '90']], c.seconds, set('seconds')), rule = el('p', 'note'), climb = el('p', 'note');
     /* the number of rounds is a slider */
     const slide = el('label', 'field slide', '<span class="label">Rounds <output></output></span>'), knob = el('input'), many = slide.querySelector('output');
     knob.type = 'range'; knob.min = 1; knob.max = MOST_ROUNDS; knob.step = 1; knob.value = c.rounds;
@@ -682,7 +683,7 @@
     const ways = chooser('How to win a round', [['goal', 'Race to a points goal'], ['time', 'Most points in the time']], c.win, set('win'));
     const two = el('div', 'pair'); two.append(slide, ways, aim, clock, rule,
       chooser('Who chooses the games', [['teams', 'The teams'], ['wheel', 'Spinning wheel']], c.choose, set('choose')),
-      chooser('Runaway winner moves up a difficulty', [[true, 'Yes'], [false, 'No']], c.even, set('even')));
+      chooser('Runaway winner moves up a difficulty', [[true, 'Yes'], [false, 'No']], c.even, set('even')), climb);
     const next = button('big', '', () => racePick({ cfg: Object.assign(JSON.parse(JSON.stringify(c)), { win: winBy(c) }), round: 1, totals: range(c.teams).map(() => 0) }));
     draw(); how(); box.append(two, next); s.append(box);
   }
@@ -748,7 +749,7 @@
   }
   function race(m, g) {
     m.game = g; const c = m.cfg;
-    const player = i => ({ name: c.names[i], color: TEAM[i].color, start: c.levels[i], floor: c.levels[i], scale: 'team' });
+    const player = i => ({ name: c.names[i], color: TEAM[i].color, start: c.levels[i], floor: c.levels[i], ceiling: c.even ? 7 : c.levels[i], scale: 'team' });
     const quit = () => racePick(m);
     const finish = (got, first) => { // got: each team's score. first: the team that reached the goal, if any
       if (c.win === 'time') { m.totals = m.totals.map((t, i) => t + got[i]); m.line = ''; even(m, got); return raceScore(m, got.map(x => '+' + x)); }
@@ -761,7 +762,8 @@
     const go = got => got.length === c.teams ? finish(got) : round({ game: g, seconds: c.seconds, quit, lead: c.names[got.length] + ', you’re up!', players: [player(got.length)], done: ([p]) => go(got.concat(p.score)) });
     go([]);
   }
-  /* If one team wins a round by half as much again, it starts the next one a step harder. */
+  /* If one team wins a round by half as much again, it starts the next one a step harder.
+     With the setting off, teams do not climb during a round either: see ceiling in race(). */
   function even(m, got) {
     m.moved = null;
     const order = range(got.length).sort((a, b) => got[b] - got[a]), a = order[0];

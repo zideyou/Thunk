@@ -33,6 +33,15 @@ const url = 'file://' + path.join(__dirname, '../index.html'), shots = process.a
     if (shots) await p.screenshot({ path: `${shots}/l-score.png` });
     await p.click('text=Next round'); assert((await p.innerText('.lineup')).includes(NAMES[6]));
   };
+  const steady = async (style, win) => { // with the runaway setting off, a winning team stays where the teacher put it
+    const p = await open(1920, 1080); await p.click('text=Touch smartboard'); await p.click('.m1'); await p.click(`text=${style}`); if (win) await p.click(`text=${win}`);
+    const own = p.locator('[aria-label="Runaway winner moves up a difficulty"] .seg'); await own.nth(1).click();
+    assert((await p.innerText('.pair')).includes('stays at the difficulty you chose')); if (shots && win) await p.locator('.pair').screenshot({ path: `${shots}/l-steady.png` });
+    await p.click('.teams .lvl >> nth=0'); await p.click('.sheet .rank >> nth=2'); await p.click('.box > .big'); await p.click('.card'); await p.click('.ready .big'); await p.waitForTimeout(2500);
+    for (let i = 0; i < 7; i++) assert.strictEqual(await answer(p, 0, true), 3, style + ' should not climb'); assert.strictEqual(await p.locator('.shift').count(), 0);
+    if (style === 'All together') { await p.evaluate(() => { const x = Thunk.panels()[0]; x.score = 5000; x.onScore(); }); await p.waitForSelector('.board'); assert(!(await p.innerText('.box')).includes('won by a lot')); await p.click('text=Next round'); assert((await p.innerText('.lineup')).includes('Level 3')); }
+    await p.close();
+  };
   const small = async () => { for (const [n, w, h] of [['phone', 844, 390], ['tall', 390, 844]]) {
     const p = await open(w, h); const shot = s => shots && p.screenshot({ path: `${shots}/l-${n}-${s}.png` });
     await p.click('.m3'); await p.click('.card'); await shot('level');
@@ -42,6 +51,6 @@ const url = 'file://' + path.join(__dirname, '../index.html'), shots = process.a
     await p.goto(url); await p.click('.m2'); await shot('check'); await p.goto(url); await p.click('.m1'); await p.click('.seg:text-is("4")'); await p.click('.box > .big'); await shot('pick');
     await p.click('.card'); await shot('ready');
   } };
-  await Promise.all([...Array(7).keys()].map(solo).concat(race(), small()));
+  await Promise.all([...Array(7).keys()].map(solo).concat(race(), small(), steady('All together', 'Race to a points goal'), steady('Take turns')));
   await b.close(); assert.deepStrictEqual(errors, []); console.log('All seven difficulties work');
 })().catch(e => { console.error(e); process.exit(1); });

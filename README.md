@@ -72,7 +72,7 @@ Slow Reveal has some close-up photos of insects and spiders. On the first screen
 | --- | --- | --- | --- | --- | --- | --- |
 | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 | Level 6 | Level 7 |
 
-You choose a difficulty before every Practice game and Brain Check. In a Team Race each team has its own, and you can change it before each round. Three right answers in a row makes the questions harder. Two misses in a row makes them easier, but a team never drops below the difficulty it chose. A team that wins a round by a lot starts the next one a step harder, unless you switch that off. As a rough guide for teachers, level 1 suits Grade 2, level 5 suits Grade 6 and level 6 suits junior high. The game does not show grades.
+You choose a difficulty before every Practice game and Brain Check. In a Team Race each team has its own, and you can change it before each round. Three right answers in a row makes the questions harder. Two misses in a row makes them easier, but a team never drops below the difficulty it chose. A team that wins a round by a lot starts the next one a step harder. In a Team Race you can switch **Runaway winner moves up a difficulty** to No, and then every team stays at the difficulty you chose, during rounds and between them. As a rough guide for teachers, level 1 suits Grade 2, level 5 suits Grade 6 and level 6 suits junior high. The game does not show grades.
 
 ## Playing all together
 
